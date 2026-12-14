@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .seg{display:flex;background:var(--card);border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;font-size:15px}
 .seg button.on{background:var(--ink);color:#222;font-weight:800}
-#homeBtn{border:0;background:var(--card);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:15px}
+#pauseBtn{border:0;background:var(--card);color:var(--ink);width:38px;height:38px;border-radius:50%;font-size:16px}
 .screen{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;padding:20px;background:rgba(31,30,27,.95);z-index:10;text-align:center;overflow:auto}
 .screen.on{display:flex}
 .card{width:100%;max-width:430px;margin:auto}
@@ -64,7 +64,7 @@ h2{font-size:26px;margin:0 0 6px}
   <div class="hl"><span id="left">剩 0 粒</span><span id="err"></span></div>
   <div id="clock">0:00</div>
   <div class="hr">
-    <button id="homeBtn" data-act="home" aria-label="回首頁">✕</button>
+    <button id="pauseBtn" data-act="pause" aria-label="暫停">⏸</button>
   </div>
 </div>
 
@@ -79,14 +79,14 @@ h2{font-size:26px;margin:0 0 6px}
       <div class="opt"><span class="k">操作</span>
         <div class="seg"><button data-set="mode" data-val="drag">拖</button><button data-set="mode" data-val="sweep">撥</button></div></div>
       <div class="opt"><span class="k">粒數</span>
-        <div class="rng"><input type="range" id="rCount" min="30" max="500" step="10"><b id="vCount">150 粒</b></div>
+        <div class="rng"><input type="range" id="rCount" min="30" max="500" step="10"><b id="vCount">50 粒</b></div>
         <span class="est" id="eCount"></span></div>
       <div class="opt"><span class="k">顏色</span>
         <div class="seg"><button data-set="colors" data-val="2">2 色</button><button data-set="colors" data-val="3">3 色</button><button data-set="colors" data-val="4">4 色</button></div></div>
       <div class="opt"><span class="k">專注</span>
         <div class="rng"><input type="range" id="rFocus" min="1" max="60" step="1"><b id="vFocus">3 分</b></div></div>
     </div>
-    <button class="big" data-act="start">開始暖身</button>
+    <button class="big" data-act="start">開始</button>
   </div>
 </section>
 
@@ -109,7 +109,7 @@ h2{font-size:26px;margin:0 0 6px}
     <div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" class="track"/><circle id="fRing" cx="110" cy="110" r="96" class="bar"/></svg><div id="fTime">25:00</div></div>
     <p class="sub">手機放旁邊，時間到會叫你。</p>
     <p class="cmp" id="fLeaves">中途離開 0 次</p>
-    <button class="big ghost" data-act="quitFocus">提前結束</button>
+    <button class="big ghost" data-act="quitFocus">結束專注</button>
   </div>
 </section>
 
@@ -118,8 +118,17 @@ h2{font-size:26px;margin:0 0 6px}
     <div class="logo">🌾</div>
     <h2 id="dTitle">專注完成</h2>
     <p class="sub" id="dNote">休息一下：分一小盤米，分完就回去。</p>
-    <button class="big" data-act="rest">開始休息（100 粒）</button>
-    <button class="big ghost" data-act="home">今天到這裡</button>
+    <button class="big" data-act="rest">開始休息（30 粒）</button>
+    <button class="big ghost" data-act="focus" id="dAgain">跳過休息，再專注</button>
+    <button class="big ghost" data-act="home">回首頁</button>
+  </div>
+</section>
+
+<section id="modal" class="screen">
+  <div class="card">
+    <h2 id="mTitle"></h2>
+    <p class="sub" id="mText"></p>
+    <div id="mBtns"></div>
   </div>
 </section>
 
@@ -153,9 +162,11 @@ function load(k, def) {
   catch (e) { return def; }
 }
 function save(k, v) { if (TEST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const settings = load('fenmi.settings', { mode: 'drag', count: 150, colors: 3, breakCount: 100, focusMin: 3, sound: true, sticky: true });
+const settings = load('fenmi.settings', { mode: 'drag', count: 50, colors: 3, breakCount: 100, focusMin: 3, sound: true, sticky: true });
 // 2026-12-14 專注預設改 3 分鐘：舊裝置存的 25 分一次改掉
 if (!settings.v) { settings.focusMin = 3; settings.v = 2; save('fenmi.settings', settings); }
+// 2026-12-14 預設粒數改 50：舊裝置存的粒數一次改掉
+if (settings.v < 3) { settings.count = 50; settings.v = 3; save('fenmi.settings', settings); }
 let stats = load('fenmi.stats', { day: today(), focusMin: 0, plates: 0 });
 if (stats.day !== today()) stats = { day: today(), focusMin: 0, plates: 0 };
 const log = load('fenmi.log', []);
@@ -209,6 +220,7 @@ let plate = null, grains = [], bowls = [];
 let playing = false, started = false, startT = 0, errors = 0, captured = 0, total = 0;
 let combo = 0, lastCap = 0, held = null, heldOff = 0, phase = 'warmup', lastSec = -1;
 const pointer = { down: false, x: 0, y: 0, px: 0, py: 0, id: null, type: 'mouse' };
+let paused = false, pauseAt = 0;
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -234,7 +246,7 @@ function newPlate(count, colors, kind) {
   }
   for (const b of bowls) b.need = grains.filter(g => g.c === b.c).length;
   errors = 0; captured = 0; total = count; started = false; startT = 0; combo = 0; held = null; lastSec = -1;
-  playing = true;
+  playing = true; paused = false;
   updateHud(); updateSeg();
   $('#clock').textContent = '0:00';
 }
@@ -354,7 +366,7 @@ function reject(g, b, dx, dy, count) {
 
 let sweepVol = 0;
 function step() {
-  if (!plate) return;
+  if (!plate || paused) return;
   const pdx = pointer.x - pointer.px, pdy = pointer.y - pointer.py;
   let moving = 0;
   if (pointer.down && playing) {
@@ -475,7 +487,7 @@ function frame(now) {
   while (acc >= 16.67 && n < 4) { step(); acc -= 16.67; n++; }
   if (n === 4) acc = 0;
   draw(now);
-  if (playing && started) {
+  if (playing && started && !paused) {
     const sec = Math.floor((now - startT) / 1000);
     if (sec !== lastSec) { lastSec = sec; $('#clock').textContent = fmt(sec * 1000); }
   }
@@ -506,7 +518,7 @@ function simUp() {
   held = null; pointer.down = false;
 }
 cvs.addEventListener('pointerdown', e => {
-  if (!playing || pointer.id !== null) return;
+  if (!playing || paused || pointer.id !== null) return;
   e.preventDefault(); initAudio();
   try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
   pointer.id = e.pointerId;
@@ -586,7 +598,7 @@ function renderHome() {
   document.querySelectorAll('[data-set]').forEach(b => b.classList.toggle('on', String(settings[b.dataset.set]) === b.dataset.val));
 }
 function goHome() {
-  playing = false; plate = null; grains = []; bowls = []; held = null; pointer.down = false; pointer.id = null;
+  paused = false; playing = false; plate = null; grains = []; bowls = []; held = null; pointer.down = false; pointer.id = null;
   setSweepVol(0);
   renderHome(); show('home');
 }
@@ -612,9 +624,40 @@ function showResult(ms, mode) {
   $('#rNote').textContent = `${MODE_NAME[mode]} · ${total} 粒`;
   const fm = settings.focusMin;
   $('#rBtns').innerHTML = phase === 'break'
-    ? `<button class="big" data-act="focus">回去專注 ${fm} 分鐘</button><button class="big ghost" data-act="home">今天到這裡</button>`
+    ? `<button class="big" data-act="focus">回去專注 ${fm} 分鐘</button><button class="big ghost" data-act="home">回首頁</button>`
     : `<button class="big" data-act="focus">開始專注 ${fm} 分鐘</button><button class="big ghost" data-act="again">再分一盤</button><button class="big ghost" data-act="home">回首頁</button>`;
   show('result');
+}
+
+// ---------- 對話框、暫停 ----------
+function modal(title, text, btns) {
+  $('#mTitle').textContent = title;
+  $('#mText').textContent = text;
+  const box = $('#mBtns'); box.innerHTML = '';
+  for (const b of btns) {
+    const el = document.createElement('button');
+    el.className = 'big' + (b.ghost ? ' ghost' : '');
+    el.textContent = b.label;
+    el.addEventListener('click', () => { initAudio(); b.fn(); });
+    box.appendChild(el);
+  }
+  show('modal');
+}
+function pauseGame() {
+  if (!playing) return;
+  if (!paused) { paused = true; pauseAt = performance.now(); }
+  held = null; pointer.down = false; pointer.id = null; setSweepVol(0);
+  const btns = [
+    { label: '繼續', fn: resumeGame },
+    { label: '重新開始這盤', ghost: true, fn: () => { newPlate(plate.count, plate.colors, plate.kind); show(null); } },
+  ];
+  if (phase === 'break') btns.push({ label: `跳過休息，回去專注 ${settings.focusMin} 分`, ghost: true, fn: startFocus });
+  btns.push({ label: '回首頁', ghost: true, fn: goHome });
+  modal('暫停', `這盤還剩 ${total - captured} 粒`, btns);
+}
+function resumeGame() {
+  if (paused && started) startT += performance.now() - pauseAt;   // 暫停的時間不算
+  paused = false; show(null);
 }
 
 // ---------- 專注計時 ----------
@@ -622,7 +665,7 @@ const RING_C = 603.19;
 let focus = null;
 function startFocus() {
   initAudio();
-  plate = null; grains = []; bowls = []; playing = false;
+  plate = null; grains = []; bowls = []; playing = false; paused = false;
   const min = settings.focusMin;
   focus = { min, startAt: Date.now(), endAt: Date.now() + min * 60000, leaves: 0, timer: 0 };
   $('#fLeaves').textContent = '中途離開 0 次';
@@ -646,6 +689,7 @@ function endFocus(done) {
   if (done) {
     chime(); setTimeout(chime, 600); vib([200, 100, 200]);
     $('[data-act="rest"]').textContent = `開始休息（${breakN()} 粒）`;
+    $('#dAgain').textContent = `跳過休息，再專注 ${settings.focusMin} 分`;
     $('#dTitle').textContent = `專注完成 ${mins} 分鐘`;
     $('#dNote').textContent = (leaves ? `中途離開 ${leaves} 次。` : '中途沒有離開。') + '休息一下：分一小盤米，分完就回去。';
     show('done');
@@ -654,6 +698,7 @@ function endFocus(done) {
   }
 }
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playing && !paused) pauseGame();   // 切到別的 app：分米自動暫停
   if (!focus) return;
   if (document.hidden) { focus.leaves++; $('#fLeaves').textContent = `中途離開 ${focus.leaves} 次`; }
   else focusTick();
@@ -685,10 +730,17 @@ document.addEventListener('click', e => {
     case 'focus': startFocus(); break;
     case 'rest': phase = 'break'; newPlate(breakN(), settings.colors, 'break'); show(null); break;
     case 'sound': settings.sound = !settings.sound; save('fenmi.settings', settings); if (!settings.sound) setSweepVol(0); renderHome(); break;
-    case 'quitFocus': if (confirm('確定要提前結束這次專注嗎？')) endFocus(false); break;
-    case 'home':
-      if (playing && started && !confirm('這盤還沒分完，確定回首頁？')) return;
-      goHome(); break;
+    case 'pause': pauseGame(); break;
+    case 'quitFocus': {
+      if (!focus) break;
+      const done = Math.floor((Date.now() - focus.startAt) / 60000);
+      modal('結束專注？', `已經專注 ${done} 分鐘，結束後會記錄下來。`, [
+        { label: '繼續專注', fn: () => show(focus ? 'focus' : 'done') },
+        { label: '結束，回首頁', ghost: true, fn: () => { if (focus) endFocus(false); else goHome(); } },
+      ]);
+      break;
+    }
+    case 'home': goHome(); break;
   }
 });
 
@@ -746,6 +798,32 @@ function selftest() {
   const twoOk = captured === 60 && !playing && bowls.length === 2;
   out.push(`twoColor=${twoOk ? 'ok' : 'NG'}`);
 
+  // 暫停選單
+  settings.mode = 'drag'; newPlate(60, 3, 'warmup');
+  for (let i = 0; i < 40; i++) step();
+  simDown(grains[0].x, grains[0].y, 'mouse'); simUp();
+  pauseGame();
+  const pg = grains[5], px0 = pg.x; pg.vx = 5;
+  for (let i = 0; i < 10; i++) step();
+  const frozen = pg.x === px0, modalOn = $('#modal').classList.contains('on');
+  resumeGame(); const resumed = !paused && playing && !$('#modal').classList.contains('on');
+  pauseGame(); $('#mBtns').children[1].click();
+  const restarted = playing && !paused && total === 60 && captured === 0;
+  pauseGame(); $('#mBtns').lastElementChild.click();
+  const homed = $('#home').classList.contains('on') && !playing && !paused;
+  phase = 'break'; newPlate(40, 3, 'break'); pauseGame();
+  const skipBtn = [...$('#mBtns').children].some(b => b.textContent.startsWith('跳過休息'));
+  goHome(); phase = 'warmup';
+  // 結束專注
+  settings.focusMin = 1; startFocus();
+  document.querySelector('[data-act="quitFocus"]').click();
+  const qModal = $('#modal').classList.contains('on');
+  $('#mBtns').children[0].click(); const qBack = $('#focus').classList.contains('on') && !!focus;
+  document.querySelector('[data-act="quitFocus"]').click(); $('#mBtns').children[1].click();
+  const qHome = $('#home').classList.contains('on') && focus === null;
+  const exitOk = frozen && modalOn && resumed && restarted && homed && skipBtn && qModal && qBack && qHome;
+  out.push(`exit=${exitOk ? 'ok' : 'NG'}(${[frozen, modalOn, resumed, restarted, homed, skipBtn, qModal, qBack, qHome].map(Number).join('')})`);
+
   settings.mode = 'sweep'; newPlate(400, 4, 'warmup');
   for (let i = 0; i < 40; i++) step();
   for (let k = 0; k < 120; k++) {
@@ -761,7 +839,7 @@ function selftest() {
   const finite = grains.every(g => isFinite(g.x) && isFinite(g.y));
   const inside = grains.every(g => g.state !== 'free' || (g.x >= tray.x - 0.5 && g.x <= tray.x + tray.w + 0.5 && g.y >= tray.y - 0.5 && g.y <= tray.y + tray.h + 0.5));
   out.push(`sweep finite=${finite} inside=${inside} captured=${captured} errors=${errors}`);
-  const pass = dragOk && wrongOk && twoOk && finite && inside && captured > 0;
+  const pass = dragOk && wrongOk && twoOk && exitOk && finite && inside && captured > 0;
   document.title = (pass ? 'PASS ' : 'FAIL ') + out.join(' | ');
 }
 
