@@ -50,8 +50,7 @@ h2{font-size:26px;margin:0 0 6px}
 .rng input{flex:1;accent-color:var(--accent);height:28px}
 .rng b{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
 .est{width:100%;color:var(--muted);font-size:12px;margin-top:-4px}
-.link{display:inline-block;background:none;border:0;color:var(--accent);font-size:14px;text-decoration:underline;margin:12px 6px 0;padding:6px}
-textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;font-family:inherit;resize:none;user-select:text;-webkit-user-select:text}
+.est:empty{display:none}
 .summary{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 16px;margin-top:14px;font-size:14px}
 </style>
 </head>
@@ -74,8 +73,6 @@ textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);bor
     <div class="today">今天專注 <b id="tFocus">0</b> 分鐘 · 分了 <b id="tPlates">0</b> 盤</div>
     <button class="big" data-act="start">開始暖身</button>
     <button class="summary" data-act="settings" id="setSummary">150 粒 · 3 色 · 專注 25 分 ⚙️</button>
-    <div><button class="link" data-act="report">📋 試玩報告</button><button class="link" data-act="unlock">🔓 解鎖全部米種</button></div>
-    <p class="foot">試玩版 mockup · 紀錄只存在這台裝置的瀏覽器</p>
   </div>
 </section>
 
@@ -96,16 +93,10 @@ textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);bor
       <div class="rng"><input type="range" id="rBreak" min="30" max="300" step="10"><b id="vBreak">100 粒</b></div>
       <span class="est" id="eBreak"></span></div>
     <div class="row"><span class="lab">專注時間</span>
-      <button class="chip" data-set="focusMin" data-val="25">25 分</button>
-      <button class="chip" data-set="focusMin" data-val="15">15 分</button>
-      <button class="chip" data-set="focusMin" data-val="1">1 分（試玩用）</button></div>
+      <div class="rng"><input type="range" id="rFocus" min="1" max="60" step="1"><b id="vFocus">3 分</b></div></div>
     <div class="row"><span class="lab">音效</span>
       <button class="chip" data-set="sound" data-val="true">開</button>
       <button class="chip" data-set="sound" data-val="false">關</button></div>
-    <div class="row"><span class="lab">同色的米靠近會黏在一起</span>
-      <button class="chip" data-set="sticky" data-val="true">開</button>
-      <button class="chip" data-set="sticky" data-val="false">關</button></div>
-    <p class="cmp" id="cmp"></p>
     <button class="big" data-act="home">完成</button>
   </div>
 </section>
@@ -143,36 +134,6 @@ textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);bor
   </div>
 </section>
 
-<section id="unlock" class="screen">
-  <div class="card">
-    <div class="logo">🔓</div>
-    <h2>付費版還在準備中</h2>
-    <p class="sub">打算加入：五穀、咖啡豆、彩色珠珠等新米種，專注週報，白噪音。<br>先問問你的想法：</p>
-    <div class="row"><span class="lab">如果上線，你會怎麼付？</span>
-      <button class="chip" data-pay="how" data-val="none">不會付錢</button>
-      <button class="chip" data-pay="how" data-val="once">一次買斷</button>
-      <button class="chip" data-pay="how" data-val="month">每月訂閱</button></div>
-    <div class="row" id="payAmtRow"><span class="lab">最多願意付多少？</span>
-      <button class="chip" data-pay="amt" data-val="30">NT$30</button>
-      <button class="chip" data-pay="amt" data-val="60">NT$60</button>
-      <button class="chip" data-pay="amt" data-val="90">NT$90</button>
-      <button class="chip" data-pay="amt" data-val="150">NT$150</button>
-      <button class="chip" data-pay="amt" data-val="300">NT$300</button></div>
-    <button class="big" data-act="payDone">送出</button>
-    <button class="big ghost" data-act="home">先不要</button>
-  </div>
-</section>
-
-<section id="report" class="screen">
-  <div class="card">
-    <h2>試玩報告</h2>
-    <p class="sub">按「複製」，貼到 LINE 傳給邀請你試玩的人。</p>
-    <textarea class="rep" id="repText" readonly></textarea>
-    <button class="big" data-act="copyReport" id="copyBtn">複製</button>
-    <button class="big ghost" data-act="home">回首頁</button>
-  </div>
-</section>
-
 <script>
 'use strict';
 const TAU = Math.PI * 2;
@@ -203,14 +164,12 @@ function load(k, def) {
   catch (e) { return def; }
 }
 function save(k, v) { if (TEST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const settings = load('fenmi.settings', { mode: 'drag', count: 150, colors: 3, breakCount: 100, focusMin: 25, sound: true, sticky: true });
+const settings = load('fenmi.settings', { mode: 'drag', count: 150, colors: 3, breakCount: 100, focusMin: 3, sound: true, sticky: true });
+// 2026-12-14 專注預設改 3 分鐘：舊裝置存的 25 分一次改掉
+if (!settings.v) { settings.focusMin = 3; settings.v = 2; save('fenmi.settings', settings); }
 let stats = load('fenmi.stats', { day: today(), focusMin: 0, plates: 0 });
 if (stats.day !== today()) stats = { day: today(), focusMin: 0, plates: 0 };
 const log = load('fenmi.log', []);
-// 累計紀錄：試玩報告用（第幾天回來、付費意願）
-const totals = load('fenmi.total', { first: today(), days: [], activeDays: [], plates: 0, focusMin: 0, leaves: 0, unlockClicks: 0, payHow: '', payAmt: 0 });
-if (!totals.days.includes(today())) { totals.days.push(today()); save('fenmi.total', totals); }
-function markActive() { if (!totals.activeDays.includes(today())) totals.activeDays.push(today()); save('fenmi.total', totals); }
 
 // ---------- 尺寸 ----------
 let W = 0, H = 0, DPR = 1, S = 5, RX = 6, RY = 3, RC = 3.6, BRUSH = 30, MAXV = 15;
@@ -325,7 +284,7 @@ function sweep(x0, y0, x1, y1, dx, dy) {
 }
 
 function separate() {
-  const cs = RC * 3.6, minD = RC * 2, stickD = RC * 3.4, sticky = settings.sticky;
+  const cs = RC * 3.6, minD = RC * 2, stickD = RC * 3.4, sticky = true;
   const grid = new Map();
   for (const g of grains) {
     if (g.state !== 'free' || g.delay > 0) continue;
@@ -629,24 +588,14 @@ function updateHud() {
 function updateSeg() {
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === settings.mode));
 }
-function cmpText() {
-  const line = (m, name) => {
-    const xs = log.filter(r => r.mode === m);
-    if (!xs.length) return `${name}：還沒玩過`;
-    const per = xs.reduce((s, r) => s + r.ms / r.n * 100, 0) / xs.length;
-    const er = xs.reduce((s, r) => s + r.errors, 0) / xs.length;
-    return `${name}：每 100 粒平均 ${fmt(per)}，失誤 ${er.toFixed(1)} 次（${xs.length} 盤）`;
-  };
-  return '<b>手感比較</b><br>' + line('drag', '拖') + '<br>' + line('sweep', '撥');
-}
 function renderHome() {
   $('#setSummary').textContent = `${settings.mode === 'sweep' ? '撥 · ' : ''}${settings.count} 粒 · ${settings.colors} 色 · 專注 ${settings.focusMin} 分 ⚙️`;
   $('#rCount').value = settings.count; $('#vCount').textContent = `${settings.count} 粒`; $('#eCount').textContent = estText(settings.count);
+  $('#rFocus').value = settings.focusMin; $('#vFocus').textContent = `${settings.focusMin} 分`;
   $('#rBreak').value = settings.breakCount; $('#vBreak').textContent = `${settings.breakCount} 粒`; $('#eBreak').textContent = estText(settings.breakCount);
   $('#tFocus').textContent = stats.focusMin;
   $('#tPlates').textContent = stats.plates;
   document.querySelectorAll('[data-set]').forEach(b => b.classList.toggle('on', String(settings[b.dataset.set]) === b.dataset.val));
-  $('#cmp').innerHTML = cmpText();
 }
 function goHome() {
   playing = false; plate = null; grains = []; bowls = []; held = null; pointer.down = false; pointer.id = null;
@@ -663,7 +612,6 @@ function finish(now) {
   if (log.length > 200) log.shift();
   save('fenmi.log', log);
   stats.plates++; save('fenmi.stats', stats);
-  totals.plates++; markActive();
   chime(); vib([20, 60, 20]);
   setTimeout(() => showResult(ms, mode), 700);
 }
@@ -706,8 +654,6 @@ function endFocus(done) {
   const mins = done ? focus.min : Math.floor((Date.now() - focus.startAt) / 60000);
   stats.focusMin += mins; save('fenmi.stats', stats);
   const leaves = focus.leaves;
-  totals.focusMin += mins; totals.leaves += leaves;
-  if (mins > 0) markActive(); else save('fenmi.total', totals);
   focus = null;
   if (done) {
     chime(); setTimeout(chime, 600); vib([200, 100, 200]);
@@ -742,12 +688,6 @@ document.addEventListener('click', e => {
     if (plate) plate.modes.add(settings.mode);
     held = null; updateSeg(); return;
   }
-  const pay = e.target.closest('[data-pay]');
-  if (pay) {
-    const k = pay.dataset.pay;
-    payDraft[k] = k === 'amt' ? Number(pay.dataset.val) : pay.dataset.val;
-    renderPay(); return;
-  }
   const a = e.target.closest('[data-act]');
   if (!a) return;
   initAudio();
@@ -756,14 +696,6 @@ document.addEventListener('click', e => {
     case 'again': phase = 'warmup'; newPlate(settings.count, settings.colors, 'warmup'); show(null); break;
     case 'focus': startFocus(); break;
     case 'rest': phase = 'break'; newPlate(settings.breakCount, settings.colors, 'break'); show(null); break;
-    case 'unlock':
-      totals.unlockClicks++; save('fenmi.total', totals);
-      payDraft = { how: totals.payHow, amt: totals.payAmt }; renderPay(); show('unlock'); break;
-    case 'payDone':
-      totals.payHow = payDraft.how || ''; totals.payAmt = payDraft.how === 'none' ? 0 : (payDraft.amt || 0);
-      save('fenmi.total', totals); goHome(); break;
-    case 'report': $('#repText').value = buildReport(); $('#copyBtn').textContent = '複製'; show('report'); break;
-    case 'copyReport': copyReport(); break;
     case 'settings': renderHome(); show('settings'); break;
     case 'quitFocus': if (confirm('確定要提前結束這次專注嗎？')) endFocus(false); break;
     case 'home':
@@ -773,7 +705,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- 粒數滑桿、預估時間 ----------
-for (const [id, key] of [['#rCount', 'count'], ['#rBreak', 'breakCount']]) {
+for (const [id, key] of [['#rCount', 'count'], ['#rBreak', 'breakCount'], ['#rFocus', 'focusMin']]) {
   $(id).addEventListener('input', e => { settings[key] = Number(e.target.value); renderHome(); });
   $(id).addEventListener('change', () => save('fenmi.settings', settings));
 }
@@ -783,56 +715,7 @@ function perGrainMs(mode) {
 }
 function estText(n) {
   const p = perGrainMs(settings.mode);
-  return p ? `照你「${MODE_NAME[settings.mode]}」的速度，約 ${fmt(p * n)}` : '分完一盤後，這裡會顯示照你速度的預估時間';
-}
-
-// ---------- 付費意願 ----------
-let payDraft = { how: '', amt: 0 };
-function renderPay() {
-  document.querySelectorAll('[data-pay]').forEach(b => {
-    const k = b.dataset.pay;
-    b.classList.toggle('on', String(payDraft[k]) === b.dataset.val);
-  });
-  $('#payAmtRow').style.display = payDraft.how === 'none' ? 'none' : 'flex';
-}
-
-// ---------- 試玩報告 ----------
-function buildReport() {
-  const md = d => { const [, m, dd] = d.split('-'); return `${m}/${dd}`; };
-  const toDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd); };
-  const span = Math.round((toDate(today()) - toDate(totals.first)) / 86400000) + 1;
-  const line = (m, name) => {
-    const xs = log.filter(r => r.mode === m);
-    if (!xs.length) return `${name}：沒玩過`;
-    const per = xs.reduce((s, r) => s + r.ms / r.n * 100, 0) / xs.length;
-    const er = xs.reduce((s, r) => s + r.errors, 0) / xs.length;
-    return `${name}：${xs.length} 盤，每 100 粒平均 ${fmt(per)}，失誤平均 ${er.toFixed(1)} 次`;
-  };
-  const ua = navigator.userAgent;
-  const dev = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : '電腦';
-  const how = { none: '不會付錢', once: '一次買斷', month: '每月訂閱' }[totals.payHow];
-  const pay = !totals.unlockClicks ? '沒按過'
-    : `按過 ${totals.unlockClicks} 次，` + (!how ? '沒有回答' : totals.payHow === 'none' ? how : `${how}，最多 NT$${totals.payAmt || '?'}`);
-  return [
-    '【分米試玩報告】',
-    `第一次玩：${md(totals.first)}（到今天第 ${span} 天）`,
-    `有打開的日子：${totals.days.map(md).join('、')}（共 ${totals.days.length} 天）`,
-    `有分米或專注的日子：${totals.activeDays.map(md).join('、') || '無'}（共 ${totals.activeDays.length} 天）`,
-    `總共分了 ${totals.plates} 盤`,
-    line('drag', '拖'),
-    line('sweep', '撥'),
-    `專注總計 ${totals.focusMin} 分鐘，中途離開 ${totals.leaves} 次`,
-    `目前設定：${MODE_NAME[settings.mode]}、暖身 ${settings.count} 粒、${settings.colors} 色、休息 ${settings.breakCount} 粒、專注 ${settings.focusMin} 分`,
-    `解鎖全部米種：${pay}`,
-    `裝置：${dev}`,
-  ].join('\n');
-}
-function copyReport() {
-  const ta = $('#repText'), btn = $('#copyBtn');
-  const ok = () => { btn.textContent = '已複製 ✓'; };
-  const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = '請長按文字手動複製'; } };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(ok, fallback);
-  else fallback();
+  return p ? `照你「${MODE_NAME[settings.mode]}」的速度，約 ${fmt(p * n)}` : '';
 }
 
 // ---------- 自我測試（網址加 ?selftest=1） ----------
@@ -871,10 +754,7 @@ function selftest() {
     pointer.x = b.x; pointer.y = b.y; step(); simUp(); step();
   }
   const twoOk = captured === 60 && !playing && bowls.length === 2;
-  let rep = '';
-  try { rep = buildReport(); } catch (e) { rep = 'ERR ' + e.message; }
-  const repOk = rep.startsWith('【分米試玩報告】') && rep.includes('總共分了 2 盤');
-  out.push(`twoColor=${twoOk ? 'ok' : 'NG'} report=${repOk ? 'ok' : 'NG:' + rep.slice(0, 40)}`);
+  out.push(`twoColor=${twoOk ? 'ok' : 'NG'}`);
 
   settings.mode = 'sweep'; newPlate(400, 4, 'warmup');
   for (let i = 0; i < 40; i++) step();
@@ -891,7 +771,7 @@ function selftest() {
   const finite = grains.every(g => isFinite(g.x) && isFinite(g.y));
   const inside = grains.every(g => g.state !== 'free' || (g.x >= tray.x - 0.5 && g.x <= tray.x + tray.w + 0.5 && g.y >= tray.y - 0.5 && g.y <= tray.y + tray.h + 0.5));
   out.push(`sweep finite=${finite} inside=${inside} captured=${captured} errors=${errors}`);
-  const pass = dragOk && wrongOk && twoOk && repOk && finite && inside && captured > 0;
+  const pass = dragOk && wrongOk && twoOk && finite && inside && captured > 0;
   document.title = (pass ? 'PASS ' : 'FAIL ') + out.join(' | ');
 }
 
