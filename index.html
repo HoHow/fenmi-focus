@@ -29,10 +29,6 @@ h2{font-size:26px;margin:0 0 6px}
 .sub{color:var(--muted);margin:4px 0 16px;font-size:15px;line-height:1.5}
 .today{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px;font-size:15px}
 .today b{color:var(--accent);font-size:18px}
-.row{display:flex;align-items:center;gap:6px;margin:9px 0;flex-wrap:wrap;justify-content:center}
-.lab{width:100%;color:var(--muted);font-size:13px;margin-bottom:-2px}
-.chip{border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 12px;border-radius:999px;font-size:14px}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#2a2410;font-weight:800}
 .big{display:block;width:100%;margin-top:12px;padding:15px;border:0;border-radius:14px;background:var(--accent);color:#2a2410;font-size:18px;font-weight:800}
 .big.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
 .cmp{margin-top:14px;color:var(--muted);font-size:13px;line-height:1.7}
@@ -51,7 +47,14 @@ h2{font-size:26px;margin:0 0 6px}
 .rng b{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
 .est{width:100%;color:var(--muted);font-size:12px;margin-top:-4px}
 .est:empty{display:none}
-.summary{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 16px;margin-top:14px;font-size:14px}
+.opts{background:var(--card);border-radius:14px;padding:4px 14px;margin:0 0 4px;text-align:left}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #46433b}
+.opt:last-child{border-bottom:0}
+.opt .k{width:36px;flex:none;color:var(--muted);font-size:14px}
+.opt .rng{flex:1;width:auto;min-width:0}
+.opt .seg{background:#26251f}
+.opt .est{padding-left:46px;margin-top:-6px}
+.snd{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;border:0;background:var(--card);color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:18px}
 </style>
 </head>
 <body>
@@ -66,38 +69,24 @@ h2{font-size:26px;margin:0 0 6px}
 </div>
 
 <section id="home" class="screen on">
+  <button class="snd" id="sndBtn" data-act="sound" aria-label="音效開關">🔊</button>
   <div class="card">
     <div class="logo">🍚</div>
     <h1>分米</h1>
     <p class="sub">分完一盤，接著專注。</p>
     <div class="today">今天專注 <b id="tFocus">0</b> 分鐘 · 分了 <b id="tPlates">0</b> 盤</div>
+    <div class="opts">
+      <div class="opt"><span class="k">操作</span>
+        <div class="seg"><button data-set="mode" data-val="drag">拖</button><button data-set="mode" data-val="sweep">撥</button></div></div>
+      <div class="opt"><span class="k">粒數</span>
+        <div class="rng"><input type="range" id="rCount" min="30" max="500" step="10"><b id="vCount">150 粒</b></div>
+        <span class="est" id="eCount"></span></div>
+      <div class="opt"><span class="k">顏色</span>
+        <div class="seg"><button data-set="colors" data-val="2">2 色</button><button data-set="colors" data-val="3">3 色</button><button data-set="colors" data-val="4">4 色</button></div></div>
+      <div class="opt"><span class="k">專注</span>
+        <div class="rng"><input type="range" id="rFocus" min="1" max="60" step="1"><b id="vFocus">3 分</b></div></div>
+    </div>
     <button class="big" data-act="start">開始暖身</button>
-    <button class="summary" data-act="settings" id="setSummary">150 粒 · 3 色 · 專注 25 分 ⚙️</button>
-  </div>
-</section>
-
-<section id="settings" class="screen">
-  <div class="card">
-    <h2>設定</h2>
-    <div class="row"><span class="lab">操作方式</span>
-      <button class="chip" data-set="mode" data-val="drag">拖：一次一粒（專注）</button>
-      <button class="chip" data-set="mode" data-val="sweep">撥：一次推一片</button></div>
-    <div class="row"><span class="lab">暖身粒數</span>
-      <div class="rng"><input type="range" id="rCount" min="30" max="500" step="10"><b id="vCount">150 粒</b></div>
-      <span class="est" id="eCount"></span></div>
-    <div class="row"><span class="lab">顏色</span>
-      <button class="chip" data-set="colors" data-val="2">2 色</button>
-      <button class="chip" data-set="colors" data-val="3">3 色</button>
-      <button class="chip" data-set="colors" data-val="4">4 色（加小米）</button></div>
-    <div class="row"><span class="lab">休息粒數</span>
-      <div class="rng"><input type="range" id="rBreak" min="30" max="300" step="10"><b id="vBreak">100 粒</b></div>
-      <span class="est" id="eBreak"></span></div>
-    <div class="row"><span class="lab">專注時間</span>
-      <div class="rng"><input type="range" id="rFocus" min="1" max="60" step="1"><b id="vFocus">3 分</b></div></div>
-    <div class="row"><span class="lab">音效</span>
-      <button class="chip" data-set="sound" data-val="true">開</button>
-      <button class="chip" data-set="sound" data-val="false">關</button></div>
-    <button class="big" data-act="home">完成</button>
   </div>
 </section>
 
@@ -589,10 +578,9 @@ function updateSeg() {
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === settings.mode));
 }
 function renderHome() {
-  $('#setSummary').textContent = `${settings.mode === 'sweep' ? '撥 · ' : ''}${settings.count} 粒 · ${settings.colors} 色 · 專注 ${settings.focusMin} 分 ⚙️`;
   $('#rCount').value = settings.count; $('#vCount').textContent = `${settings.count} 粒`; $('#eCount').textContent = estText(settings.count);
   $('#rFocus').value = settings.focusMin; $('#vFocus').textContent = `${settings.focusMin} 分`;
-  $('#rBreak').value = settings.breakCount; $('#vBreak').textContent = `${settings.breakCount} 粒`; $('#eBreak').textContent = estText(settings.breakCount);
+  $('#sndBtn').textContent = settings.sound ? '🔊' : '🔇';
   $('#tFocus').textContent = stats.focusMin;
   $('#tPlates').textContent = stats.plates;
   document.querySelectorAll('[data-set]').forEach(b => b.classList.toggle('on', String(settings[b.dataset.set]) === b.dataset.val));
@@ -657,7 +645,7 @@ function endFocus(done) {
   focus = null;
   if (done) {
     chime(); setTimeout(chime, 600); vib([200, 100, 200]);
-    $('[data-act="rest"]').textContent = `開始休息（${settings.breakCount} 粒）`;
+    $('[data-act="rest"]').textContent = `開始休息（${breakN()} 粒）`;
     $('#dTitle').textContent = `專注完成 ${mins} 分鐘`;
     $('#dNote').textContent = (leaves ? `中途離開 ${leaves} 次。` : '中途沒有離開。') + '休息一下：分一小盤米，分完就回去。';
     show('done');
@@ -695,8 +683,8 @@ document.addEventListener('click', e => {
     case 'start': phase = 'warmup'; newPlate(settings.count, settings.colors, 'warmup'); show(null); break;
     case 'again': phase = 'warmup'; newPlate(settings.count, settings.colors, 'warmup'); show(null); break;
     case 'focus': startFocus(); break;
-    case 'rest': phase = 'break'; newPlate(settings.breakCount, settings.colors, 'break'); show(null); break;
-    case 'settings': renderHome(); show('settings'); break;
+    case 'rest': phase = 'break'; newPlate(breakN(), settings.colors, 'break'); show(null); break;
+    case 'sound': settings.sound = !settings.sound; save('fenmi.settings', settings); if (!settings.sound) setSweepVol(0); renderHome(); break;
     case 'quitFocus': if (confirm('確定要提前結束這次專注嗎？')) endFocus(false); break;
     case 'home':
       if (playing && started && !confirm('這盤還沒分完，確定回首頁？')) return;
@@ -705,10 +693,12 @@ document.addEventListener('click', e => {
 });
 
 // ---------- 粒數滑桿、預估時間 ----------
-for (const [id, key] of [['#rCount', 'count'], ['#rBreak', 'breakCount'], ['#rFocus', 'focusMin']]) {
+for (const [id, key] of [['#rCount', 'count'], ['#rFocus', 'focusMin']]) {
   $(id).addEventListener('input', e => { settings[key] = Number(e.target.value); renderHome(); });
   $(id).addEventListener('change', () => save('fenmi.settings', settings));
 }
+// 休息盤：暖身粒數的一半，取整到 10，最少 30
+function breakN() { return Math.max(30, Math.round(settings.count / 20) * 10); }
 function perGrainMs(mode) {
   const xs = log.filter(r => r.mode === mode && r.n > 0);
   return xs.length ? xs.reduce((s, r) => s + r.ms / r.n, 0) / xs.length : 0;
