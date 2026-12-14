@@ -52,6 +52,7 @@ h2{font-size:26px;margin:0 0 6px}
 .est{width:100%;color:var(--muted);font-size:12px;margin-top:-4px}
 .link{display:inline-block;background:none;border:0;color:var(--accent);font-size:14px;text-decoration:underline;margin:12px 6px 0;padding:6px}
 textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;font-family:inherit;resize:none;user-select:text;-webkit-user-select:text}
+.summary{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 16px;margin-top:14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -61,7 +62,6 @@ textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);bor
   <div class="hl"><span id="left">剩 0 粒</span><span id="err"></span></div>
   <div id="clock">0:00</div>
   <div class="hr">
-    <div class="seg" id="seg"><button data-m="drag">拖</button><button data-m="sweep">撥</button></div>
     <button id="homeBtn" data-act="home" aria-label="回首頁">✕</button>
   </div>
 </div>
@@ -72,6 +72,16 @@ textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);bor
     <h1>分米</h1>
     <p class="sub">分完一盤，接著專注。</p>
     <div class="today">今天專注 <b id="tFocus">0</b> 分鐘 · 分了 <b id="tPlates">0</b> 盤</div>
+    <button class="big" data-act="start">開始暖身</button>
+    <button class="summary" data-act="settings" id="setSummary">150 粒 · 3 色 · 專注 25 分 ⚙️</button>
+    <div><button class="link" data-act="report">📋 試玩報告</button><button class="link" data-act="unlock">🔓 解鎖全部米種</button></div>
+    <p class="foot">試玩版 mockup · 紀錄只存在這台裝置的瀏覽器</p>
+  </div>
+</section>
+
+<section id="settings" class="screen">
+  <div class="card">
+    <h2>設定</h2>
     <div class="row"><span class="lab">操作方式</span>
       <button class="chip" data-set="mode" data-val="drag">拖：一次一粒（專注）</button>
       <button class="chip" data-set="mode" data-val="sweep">撥：一次推一片</button></div>
@@ -95,10 +105,8 @@ textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);bor
     <div class="row"><span class="lab">同色的米靠近會黏在一起</span>
       <button class="chip" data-set="sticky" data-val="true">開</button>
       <button class="chip" data-set="sticky" data-val="false">關</button></div>
-    <button class="big" data-act="start">開始暖身</button>
-    <button class="link" data-act="unlock">🔓 解鎖全部米種</button><button class="link" data-act="report">📋 產生試玩報告</button>
     <p class="cmp" id="cmp"></p>
-    <p class="foot">試玩版 mockup · 紀錄只存在這台裝置的瀏覽器</p>
+    <button class="big" data-act="home">完成</button>
   </div>
 </section>
 
@@ -632,6 +640,7 @@ function cmpText() {
   return '<b>手感比較</b><br>' + line('drag', '拖') + '<br>' + line('sweep', '撥');
 }
 function renderHome() {
+  $('#setSummary').textContent = `${settings.mode === 'sweep' ? '撥 · ' : ''}${settings.count} 粒 · ${settings.colors} 色 · 專注 ${settings.focusMin} 分 ⚙️`;
   $('#rCount').value = settings.count; $('#vCount').textContent = `${settings.count} 粒`; $('#eCount').textContent = estText(settings.count);
   $('#rBreak').value = settings.breakCount; $('#vBreak').textContent = `${settings.breakCount} 粒`; $('#eBreak').textContent = estText(settings.breakCount);
   $('#tFocus').textContent = stats.focusMin;
@@ -755,6 +764,7 @@ document.addEventListener('click', e => {
       save('fenmi.total', totals); goHome(); break;
     case 'report': $('#repText').value = buildReport(); $('#copyBtn').textContent = '複製'; show('report'); break;
     case 'copyReport': copyReport(); break;
+    case 'settings': renderHome(); show('settings'); break;
     case 'quitFocus': if (confirm('確定要提前結束這次專注嗎？')) endFocus(false); break;
     case 'home':
       if (playing && started && !confirm('這盤還沒分完，確定回首頁？')) return;
