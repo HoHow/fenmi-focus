@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f1e1b">
+<title>分米專注 · 試玩版</title>
+<style>
+:root{--bg:#1f1e1b;--ink:#f6f1e7;--muted:#b3ac9d;--accent:#e9b949;--card:#34322d;--line:#57544c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;max-width:576px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:5;font-size:15px}
+#hud .hl{min-width:96px}
+#err{display:block;font-size:12px;color:#ff9a8a;height:14px}
+#clock{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+#hud .hr{display:flex;gap:8px;align-items:center}
+.seg{display:flex;background:var(--card);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;font-size:15px}
+.seg button.on{background:var(--ink);color:#222;font-weight:800}
+#homeBtn{border:0;background:var(--card);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:15px}
+.screen{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;padding:20px;background:rgba(31,30,27,.95);z-index:10;text-align:center;overflow:auto}
+.screen.on{display:flex}
+.card{width:100%;max-width:430px;margin:auto}
+.logo{font-size:44px}
+h1{font-size:42px;margin:0;letter-spacing:6px}
+h2{font-size:26px;margin:0 0 6px}
+.sub{color:var(--muted);margin:4px 0 16px;font-size:15px;line-height:1.5}
+.today{background:var(--card);border-radius:14px;padding:12px;margin-bottom:12px;font-size:15px}
+.today b{color:var(--accent);font-size:18px}
+.row{display:flex;align-items:center;gap:6px;margin:9px 0;flex-wrap:wrap;justify-content:center}
+.lab{width:100%;color:var(--muted);font-size:13px;margin-bottom:-2px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 12px;border-radius:999px;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#2a2410;font-weight:800}
+.big{display:block;width:100%;margin-top:12px;padding:15px;border:0;border-radius:14px;background:var(--accent);color:#2a2410;font-size:18px;font-weight:800}
+.big.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.cmp{margin-top:14px;color:var(--muted);font-size:13px;line-height:1.7}
+.foot{color:#7d776b;font-size:12px;margin-top:14px}
+.stats{display:flex;gap:10px;margin:14px 0 6px}
+.stats div{background:var(--card);border-radius:14px;padding:12px 6px;flex:1}
+.stats b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.ring{position:relative;width:240px;height:240px;margin:10px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.track{fill:none;stroke:var(--card);stroke-width:12}
+.bar{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;stroke-dasharray:603.19;transition:stroke-dashoffset .25s linear}
+#fTime{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800;font-variant-numeric:tabular-nums}
+.rng{width:100%;display:flex;align-items:center;gap:10px}
+.rng input{flex:1;accent-color:var(--accent);height:28px}
+.rng b{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.est{width:100%;color:var(--muted);font-size:12px;margin-top:-4px}
+.link{display:inline-block;background:none;border:0;color:var(--accent);font-size:14px;text-decoration:underline;margin:12px 6px 0;padding:6px}
+textarea.rep{width:100%;height:280px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;font-family:inherit;resize:none;user-select:text;-webkit-user-select:text}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="hl"><span id="left">剩 0 粒</span><span id="err"></span></div>
+  <div id="clock">0:00</div>
+  <div class="hr">
+    <div class="seg" id="seg"><button data-m="drag">拖</button><button data-m="sweep">撥</button></div>
+    <button id="homeBtn" data-act="home" aria-label="回首頁">✕</button>
+  </div>
+</div>
+
+<section id="home" class="screen on">
+  <div class="card">
+    <div class="logo">🍚</div>
+    <h1>分米</h1>
+    <p class="sub">分完一盤，接著專注。</p>
+    <div class="today">今天專注 <b id="tFocus">0</b> 分鐘 · 分了 <b id="tPlates">0</b> 盤</div>
+    <div class="row"><span class="lab">操作方式</span>
+      <button class="chip" data-set="mode" data-val="drag">拖：一次一粒（專注）</button>
+      <button class="chip" data-set="mode" data-val="sweep">撥：一次推一片</button></div>
+    <div class="row"><span class="lab">暖身粒數</span>
+      <div class="rng"><input type="range" id="rCount" min="30" max="500" step="10"><b id="vCount">150 粒</b></div>
+      <span class="est" id="eCount"></span></div>
+    <div class="row"><span class="lab">顏色</span>
+      <button class="chip" data-set="colors" data-val="2">2 色</button>
+      <button class="chip" data-set="colors" data-val="3">3 色</button>
+      <button class="chip" data-set="colors" data-val="4">4 色（加小米）</button></div>
+    <div class="row"><span class="lab">休息粒數</span>
+      <div class="rng"><input type="range" id="rBreak" min="30" max="300" step="10"><b id="vBreak">100 粒</b></div>
+      <span class="est" id="eBreak"></span></div>
+    <div class="row"><span class="lab">專注時間</span>
+      <button class="chip" data-set="focusMin" data-val="25">25 分</button>
+      <button class="chip" data-set="focusMin" data-val="15">15 分</button>
+      <button class="chip" data-set="focusMin" data-val="1">1 分（試玩用）</button></div>
+    <div class="row"><span class="lab">音效</span>
+      <button class="chip" data-set="sound" data-val="true">開</button>
+      <button class="chip" data-set="sound" data-val="false">關</button></div>
+    <div class="row"><span class="lab">同色的米靠近會黏在一起</span>
+      <button class="chip" data-set="sticky" data-val="true">開</button>
+      <button class="chip" data-set="sticky" data-val="false">關</button></div>
+    <button class="big" data-act="start">開始暖身</button>
+    <button class="link" data-act="unlock">🔓 解鎖全部米種</button><button class="link" data-act="report">📋 產生試玩報告</button>
+    <p class="cmp" id="cmp"></p>
+    <p class="foot">試玩版 mockup · 紀錄只存在這台裝置的瀏覽器</p>
+  </div>
+</section>
+
+<section id="result" class="screen">
+  <div class="card">
+    <h2 id="rTitle">這盤分完了</h2>
+    <div class="stats">
+      <div><b id="rTime">0:00</b><span>用時</span></div>
+      <div><b id="rErr">0</b><span>失誤</span></div>
+      <div><b id="rPer">0:00</b><span>每 100 粒</span></div>
+    </div>
+    <p class="sub" id="rNote"></p>
+    <div id="rBtns"></div>
+  </div>
+</section>
+
+<section id="focus" class="screen">
+  <div class="card">
+    <h2>專注中</h2>
+    <div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" class="track"/><circle id="fRing" cx="110" cy="110" r="96" class="bar"/></svg><div id="fTime">25:00</div></div>
+    <p class="sub">手機放旁邊，時間到會叫你。</p>
+    <p class="cmp" id="fLeaves">中途離開 0 次</p>
+    <button class="big ghost" data-act="quitFocus">提前結束</button>
+  </div>
+</section>
+
+<section id="done" class="screen">
+  <div class="card">
+    <div class="logo">🌾</div>
+    <h2 id="dTitle">專注完成</h2>
+    <p class="sub" id="dNote">休息一下：分一小盤米，分完就回去。</p>
+    <button class="big" data-act="rest">開始休息（100 粒）</button>
+    <button class="big ghost" data-act="home">今天到這裡</button>
+  </div>
+</section>
+
+<section id="unlock" class="screen">
+  <div class="card">
+    <div class="logo">🔓</div>
+    <h2>付費版還在準備中</h2>
+    <p class="sub">打算加入：五穀、咖啡豆、彩色珠珠等新米種，專注週報，白噪音。<br>先問問你的想法：</p>
+    <div class="row"><span class="lab">如果上線，你會怎麼付？</span>
+      <button class="chip" data-pay="how" data-val="none">不會付錢</button>
+      <button class="chip" data-pay="how" data-val="once">一次買斷</button>
+      <button class="chip" data-pay="how" data-val="month">每月訂閱</button></div>
+    <div class="row" id="payAmtRow"><span class="lab">最多願意付多少？</span>
+      <button class="chip" data-pay="amt" data-val="30">NT$30</button>
+      <button class="chip" data-pay="amt" data-val="60">NT$60</button>
+      <button class="chip" data-pay="amt" data-val="90">NT$90</button>
+      <button class="chip" data-pay="amt" data-val="150">NT$150</button>
+      <button class="chip" data-pay="amt" data-val="300">NT$300</button></div>
+    <button class="big" data-act="payDone">送出</button>
+    <button class="big ghost" data-act="home">先不要</button>
+  </div>
+</section>
+
+<section id="report" class="screen">
+  <div class="card">
+    <h2>試玩報告</h2>
+    <p class="sub">按「複製」，貼到 LINE 傳給邀請你試玩的人。</p>
+    <textarea class="rep" id="repText" readonly></textarea>
+    <button class="big" data-act="copyReport" id="copyBtn">複製</button>
+    <button class="big ghost" data-act="home">回首頁</button>
+  </div>
+</section>
+
+<script>
+'use strict';
+const TAU = Math.PI * 2;
+const $ = s => document.querySelector(s);
+const cvs = $('#game'), ctx = cvs.getContext('2d');
+const hudEl = $('#hud');
+const params = new URLSearchParams(location.search);
+
+const RICE = [
+  { name: '白米', fill: '#f5eedb', edge: '#b9ab88', hi: '#ffffff' },
+  { name: '紅米', fill: '#b5402f', edge: '#6e2116', hi: '#e37a63' },
+  { name: '黑米', fill: '#2c1f33', edge: '#0d0710', hi: '#7a6386' },
+  { name: '小米', fill: '#e8b52a', edge: '#9a720b', hi: '#fbe38f' },
+];
+const LEVELS = {
+  easy: { label: '輕鬆', colors: 3, count: 150 },
+  std:  { label: '標準', colors: 3, count: 300 },
+  hard: { label: '挑戰', colors: 4, count: 400 },
+  brk:  { label: '休息', colors: 3, count: 100 },
+};
+const MODE_NAME = { sweep: '撥', drag: '拖', mix: '混用' };
+
+// ---------- 儲存 ----------
+let TEST = false;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function load(k, def) {
+  try { const v = JSON.parse(localStorage.getItem(k)); if (v == null) return def; return Array.isArray(def) ? v : { ...def, ...v }; }
+  catch (e) { return def; }
+}
+function save(k, v) { if (TEST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const settings = load('fenmi.settings', { mode: 'drag', count: 150, colors: 3, breakCount: 100, focusMin: 25, sound: true, sticky: true });
+let stats = load('fenmi.stats', { day: today(), focusMin: 0, plates: 0 });
+if (stats.day !== today()) stats = { day: today(), focusMin: 0, plates: 0 };
+const log = load('fenmi.log', []);
+// 累計紀錄：試玩報告用（第幾天回來、付費意願）
+const totals = load('fenmi.total', { first: today(), days: [], activeDays: [], plates: 0, focusMin: 0, leaves: 0, unlockClicks: 0, payHow: '', payAmt: 0 });
+if (!totals.days.includes(today())) { totals.days.push(today()); save('fenmi.total', totals); }
+function markActive() { if (!totals.activeDays.includes(today())) totals.activeDays.push(today()); save('fenmi.total', totals); }
+
+// ---------- 尺寸 ----------
+let W = 0, H = 0, DPR = 1, S = 5, RX = 6, RY = 3, RC = 3.6, BRUSH = 30, MAXV = 15;
+let tray = { x: 0, y: 0, w: 0, h: 0 }, field = { x: 0, y: 0, w: 0, h: 0 };
+let sprites = [];
+
+function makeSprites() {
+  sprites = RICE.map(col => {
+    const w = Math.ceil((RX * 2 + 3) * DPR), h = Math.ceil((RY * 2 + 3) * DPR);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.scale(DPR, DPR);
+    const cx = RX + 1.5, cy = RY + 1.5;
+    g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, TAU);
+    g.fillStyle = col.fill; g.fill();
+    g.lineWidth = 0.9; g.strokeStyle = col.edge; g.stroke();
+    g.beginPath(); g.ellipse(cx - RX * 0.22, cy - RY * 0.3, RX * 0.5, RY * 0.3, 0, 0, TAU);
+    g.globalAlpha = 0.55; g.fillStyle = col.hi; g.fill();
+    return { c, w: w / DPR, h: h / DPR };
+  });
+}
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+  const tw = Math.min(W - 16, 560);
+  S = Math.max(4, Math.min(6.5, tw / 80));
+  RX = S * 1.15; RY = S * 0.55; RC = S * 0.72; BRUSH = S * 6.2; MAXV = S * 3;
+  makeSprites();
+  layout();
+}
+
+function layout() {
+  const top = (hudEl.getBoundingClientRect().bottom || 56) + 6;
+  const tw = Math.min(W - 16, 560), tx = (W - tw) / 2, th = H - top - 10;
+  tray = { x: tx, y: top, w: tw, h: th };
+  if (!plate) return;
+  const n = plate.colors;
+  const R = Math.max(26, Math.min(tw / (n * 2.5), 62, th * 0.11));
+  const by = top + th - R - 34;
+  bowls.forEach((b, i) => { b.x = tx + tw * (i + 0.5) / n; b.y = by; b.r = R; });
+  field = { x: tx + 8, y: top + 8, w: tw - 16, h: Math.max(80, by - R - top - 30) };
+  for (const g of grains) if (g.state === 'free') wall(g);
+}
+
+// ---------- 遊戲狀態 ----------
+let plate = null, grains = [], bowls = [];
+let playing = false, started = false, startT = 0, errors = 0, captured = 0, total = 0;
+let combo = 0, lastCap = 0, held = null, heldOff = 0, phase = 'warmup', lastSec = -1;
+const pointer = { down: false, x: 0, y: 0, px: 0, py: 0, id: null, type: 'mouse' };
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function newPlate(count, colors, kind) {
+  plate = { kind, colors, count, modes: new Set([settings.mode]) };
+  const order = shuffle([...Array(colors).keys()]);
+  bowls = order.map(c => ({ c, x: 0, y: 0, r: 40, got: 0, need: 0, pulse: 0, shake: 0, flash: 0, errCd: 0 }));
+  grains = [];
+  layout();
+  // 從盤子中間撒出去，每粒米落在盤面上隨機的位置（初速剛好讓摩擦力把它停在目標點）
+  const cx = field.x + field.w / 2, cy = field.y + field.h * 0.45, m = 14;
+  for (let i = 0; i < count; i++) {
+    const tx = field.x + m + Math.random() * (field.w - m * 2);
+    const ty = field.y + m + Math.random() * (field.h - m * 2);
+    const sx = cx + (Math.random() - 0.5) * 16, sy = cy + (Math.random() - 0.5) * 16;
+    grains.push({
+      id: i, c: i % colors,
+      x: sx, y: sy,
+      vx: (tx - sx) * (1 - FR), vy: (ty - sy) * (1 - FR),
+      a: Math.random() * TAU, spin: (Math.random() - 0.5) * 0.6,
+      state: 'free', delay: (i / count * 24) | 0, bi: -1, ox: 0, oy: 0,
+    });
+  }
+  for (const b of bowls) b.need = grains.filter(g => g.c === b.c).length;
+  errors = 0; captured = 0; total = count; started = false; startT = 0; combo = 0; held = null; lastSec = -1;
+  playing = true;
+  updateHud(); updateSeg();
+  $('#clock').textContent = '0:00';
+}
+
+// ---------- 物理 ----------
+const FR = 0.86;
+
+function wall(g) {
+  const x0 = tray.x + RC, x1 = tray.x + tray.w - RC, y0 = tray.y + RC, y1 = tray.y + tray.h - RC;
+  if (g.x < x0) { g.x = x0; g.vx = Math.abs(g.vx) * 0.35; } else if (g.x > x1) { g.x = x1; g.vx = -Math.abs(g.vx) * 0.35; }
+  if (g.y < y0) { g.y = y0; g.vy = Math.abs(g.vy) * 0.35; } else if (g.y > y1) { g.y = y1; g.vy = -Math.abs(g.vy) * 0.35; }
+}
+
+function capV(g) {
+  const sp = Math.hypot(g.vx, g.vy);
+  if (sp > MAXV) { g.vx *= MAXV / sp; g.vy *= MAXV / sp; }
+}
+
+function sweep(x0, y0, x1, y1, dx, dy) {
+  const sx = x1 - x0, sy = y1 - y0, L2 = sx * sx + sy * sy, sp = Math.hypot(dx, dy);
+  let moved = 0;
+  for (const g of grains) {
+    if (g.state !== 'free' || g.delay > 0) continue;
+    let t = L2 > 0 ? ((g.x - x0) * sx + (g.y - y0) * sy) / L2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ex = g.x - (x0 + sx * t), ey = g.y - (y0 + sy * t), d = Math.hypot(ex, ey);
+    if (d >= BRUSH) continue;
+    const f = 1 - d / BRUSH;
+    g.vx += (dx - g.vx) * 0.55 * f;
+    g.vy += (dy - g.vy) * 0.55 * f;
+    if (d > 0.01) { g.vx += ex / d * 0.9 * f * f; g.vy += ey / d * 0.9 * f * f; }
+    capV(g);
+    moved += f * Math.min(sp, 20);
+  }
+  return moved;
+}
+
+function separate() {
+  const cs = RC * 3.6, minD = RC * 2, stickD = RC * 3.4, sticky = settings.sticky;
+  const grid = new Map();
+  for (const g of grains) {
+    if (g.state !== 'free' || g.delay > 0) continue;
+    const k = ((g.x / cs) | 0) * 10000 + ((g.y / cs) | 0);
+    let a = grid.get(k); if (!a) { a = []; grid.set(k, a); } a.push(g);
+  }
+  for (const g of grains) {
+    if (g.state !== 'free' || g.delay > 0) continue;
+    const gx = (g.x / cs) | 0, gy = (g.y / cs) | 0;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const a = grid.get((gx + i) * 10000 + gy + j); if (!a) continue;
+      for (const o of a) {
+        if (o.id <= g.id) continue;
+        let dx = o.x - g.x, dy = o.y - g.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= stickD * stickD) continue;
+        let d = Math.sqrt(d2);
+        if (d < 1e-4) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy); }
+        const nx = dx / d, ny = dy / d;
+        if (d < minD) {
+          const ov = minD - d;
+          if (g === held) { o.x += nx * ov; o.y += ny * ov; o.vx += nx * ov * 0.3; o.vy += ny * ov * 0.3; }
+          else if (o === held) { g.x -= nx * ov; g.y -= ny * ov; g.vx -= nx * ov * 0.3; g.vy -= ny * ov * 0.3; }
+          else {
+            const h = ov * 0.5, k = ov * 0.15;
+            g.x -= nx * h; g.y -= ny * h; o.x += nx * h; o.y += ny * h;
+            g.vx -= nx * k; g.vy -= ny * k; o.vx += nx * k; o.vy += ny * k;
+          }
+        } else if (sticky && g.c === o.c && g !== held && o !== held) {
+          const f = (d - minD) * 0.012;
+          g.x += nx * f; g.y += ny * f; o.x -= nx * f; o.y -= ny * f;
+        }
+      }
+    }
+  }
+  for (const g of grains) if (g.state === 'free' && g !== held) wall(g);
+}
+
+function checkBowls() {
+  const now = performance.now();
+  for (const g of grains) {
+    if (g.state !== 'free' || g.delay > 0 || g === held) continue;
+    for (let bi = 0; bi < bowls.length; bi++) {
+      const b = bowls[bi], dx = g.x - b.x, dy = g.y - b.y, R = b.r * 0.8;
+      if (dx * dx + dy * dy < R * R) {
+        if (started && playing && b.c === g.c) capture(g, bi, now);
+        else reject(g, b, dx, dy, started && playing);
+        break;
+      }
+    }
+    if (!playing) break;
+  }
+}
+
+function capture(g, bi, now) {
+  const b = bowls[bi];
+  g.state = 'in'; g.bi = bi; g.vx = g.vy = 0;
+  const rr = Math.sqrt(Math.random()) * 0.62, th = Math.random() * TAU;
+  g.ox = Math.cos(th) * rr; g.oy = Math.sin(th) * rr;
+  b.got++; captured++; b.pulse = 1;
+  combo = (now - lastCap < 700) ? combo + 1 : 0; lastCap = now;
+  ping(combo); vib(5);
+  updateHud();
+  if (captured >= total) finish(now);
+}
+
+function reject(g, b, dx, dy, count) {
+  let d = Math.hypot(dx, dy);
+  if (d < 0.01) { dx = 0; dy = -1; d = 1; }
+  const nx = dx / d, ny = dy / d, R = b.r * 0.8 + RC + 1;
+  g.x = b.x + nx * R; g.y = b.y + ny * R;
+  g.vx = nx * S * 0.8; g.vy = ny * S * 0.8;
+  if (count && b.errCd <= 0) {
+    errors++; b.errCd = 20; b.shake = 1; b.flash = 1;
+    buzz(); vib([12, 40, 12]); updateHud();
+  }
+}
+
+let sweepVol = 0;
+function step() {
+  if (!plate) return;
+  const pdx = pointer.x - pointer.px, pdy = pointer.y - pointer.py;
+  let moving = 0;
+  if (pointer.down && playing) {
+    if (settings.mode === 'sweep') moving = sweep(pointer.px, pointer.py, pointer.x, pointer.y, pdx, pdy);
+    else if (held) { held.x = pointer.x; held.y = pointer.y + heldOff; held.vx = pdx; held.vy = pdy; wall(held); }
+  }
+  pointer.px = pointer.x; pointer.py = pointer.y;
+  sweepVol += (Math.min(moving / 30, 1) - sweepVol) * 0.3;
+  setSweepVol(sweepVol);
+
+  for (const g of grains) {
+    if (g.delay > 0) { g.delay--; continue; }
+    if (g.state === 'free') {
+      if (g === held) continue;
+      g.vx *= FR; g.vy *= FR;
+      g.x += g.vx; g.y += g.vy;
+      g.a += g.spin * (Math.abs(g.vx) + Math.abs(g.vy)) * 0.08;
+      wall(g);
+    } else {
+      const b = bowls[g.bi];
+      g.x += (b.x + g.ox * b.r - g.x) * 0.22;
+      g.y += (b.y + g.oy * b.r - g.y) * 0.22;
+    }
+  }
+  separate();
+  checkBowls();
+  for (const b of bowls) {
+    b.pulse *= 0.88; b.shake *= 0.85; b.flash *= 0.9;
+    if (b.errCd > 0) b.errCd--;
+  }
+}
+
+// ---------- 繪圖 ----------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawGrains(pred, scale) {
+  for (const g of grains) {
+    if (g.delay > 0 || !pred(g)) continue;
+    const sp = sprites[g.c], c = Math.cos(g.a) * DPR * scale, s = Math.sin(g.a) * DPR * scale;
+    ctx.setTransform(c, s, -s, c, g.x * DPR, g.y * DPR);
+    ctx.drawImage(sp.c, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function drawBowl(b, now) {
+  const x = b.x + (b.shake > 0.02 ? Math.sin(now * 0.06) * b.shake * 6 : 0), y = b.y, r = b.r;
+  ctx.beginPath(); ctx.ellipse(x + 3, y + 6, r + 7, r + 5, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
+  const g1 = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.2, x, y, r + 8);
+  g1.addColorStop(0, '#fbf8f1'); g1.addColorStop(1, '#d6cebd');
+  ctx.beginPath(); ctx.arc(x, y, r + 7, 0, TAU); ctx.fillStyle = g1; ctx.fill();
+  const g2 = ctx.createRadialGradient(x + r * 0.2, y + r * 0.25, r * 0.1, x, y, r);
+  g2.addColorStop(0, '#efe9dd'); g2.addColorStop(1, '#cbc2af');
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = g2; ctx.fill();
+  ctx.globalAlpha = 0.3; ctx.fillStyle = RICE[b.c].fill; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 3; ctx.strokeStyle = RICE[b.c].edge; ctx.stroke();
+  if (b.pulse > 0.02) {
+    ctx.beginPath(); ctx.arc(x, y, r + 7 + b.pulse * 6, 0, TAU);
+    ctx.strokeStyle = `rgba(255,236,180,${b.pulse * 0.8})`; ctx.lineWidth = 3; ctx.stroke();
+  }
+  if (b.flash > 0.02) {
+    ctx.beginPath(); ctx.arc(x, y, r + 7, 0, TAU);
+    ctx.fillStyle = `rgba(220,50,40,${b.flash * 0.4})`; ctx.fill();
+  }
+  ctx.font = '700 13px -apple-system,"PingFang TC",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillStyle = b.got >= b.need ? '#e9b949' : '#f3ede0';
+  ctx.fillText(`${RICE[b.c].name} ${b.got}/${b.need}`, b.x, y + r + 12);
+}
+
+function draw(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#1f1e1b'; ctx.fillRect(0, 0, W, H);
+  if (!plate) return;
+  const tg = ctx.createLinearGradient(0, tray.y, 0, tray.y + tray.h);
+  tg.addColorStop(0, '#6f7d72'); tg.addColorStop(1, '#58645b');
+  roundRect(tray.x, tray.y, tray.w, tray.h, 18);
+  ctx.fillStyle = tg; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2; ctx.stroke();
+  for (const b of bowls) drawBowl(b, now);
+  drawGrains(g => g.state === 'in', 1);
+  drawGrains(g => g.state === 'free' && g !== held, 1);
+  if (held) {
+    ctx.beginPath(); ctx.arc(held.x + 2, held.y + 4, RX * 1.3, 0, TAU);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill();
+    drawGrains(g => g === held, 1.7);
+  }
+  if (pointer.down && playing && settings.mode === 'sweep') {
+    ctx.beginPath(); ctx.arc(pointer.x, pointer.y, BRUSH, 0, TAU);
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  if (playing && !started) {
+    roundRect(tray.x + tray.w / 2 - 140, tray.y + 8, 280, 52, 12);
+    ctx.fillStyle = 'rgba(31,30,27,.72)'; ctx.fill();
+    ctx.font = '700 15px -apple-system,"PingFang TC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fillText(settings.mode === 'sweep' ? '手指劃過去，把米撥進同色的碗' : '按住一粒米，拖進同色的碗', tray.x + tray.w / 2, tray.y + 16);
+    ctx.font = '13px -apple-system,"PingFang TC",sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.65)';
+    ctx.fillText('放錯碗會被彈出來，算一次失誤', tray.x + tray.w / 2, tray.y + 38);
+  }
+}
+
+// ---------- 主迴圈 ----------
+let last = 0, acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = now - last; last = now;
+  if (dt > 100) dt = 100;
+  acc += dt;
+  let n = 0;
+  while (acc >= 16.67 && n < 4) { step(); acc -= 16.67; n++; }
+  if (n === 4) acc = 0;
+  draw(now);
+  if (playing && started) {
+    const sec = Math.floor((now - startT) / 1000);
+    if (sec !== lastSec) { lastSec = sec; $('#clock').textContent = fmt(sec * 1000); }
+  }
+}
+
+// ---------- 輸入 ----------
+function pickGrain(x, y, r) {
+  let best = null, bd = r * r;
+  for (const g of grains) {
+    if (g.state !== 'free' || g.delay > 0) continue;
+    const d2 = (g.x - x) ** 2 + (g.y - y) ** 2;
+    if (d2 < bd) { bd = d2; best = g; }
+  }
+  return best;
+}
+function simDown(x, y, type) {
+  pointer.down = true; pointer.type = type;
+  pointer.x = pointer.px = x; pointer.y = pointer.py = y;
+  if (!started) { started = true; startT = performance.now(); }
+  if (settings.mode === 'drag') {
+    held = pickGrain(x, y, type === 'touch' ? 28 : 18);
+    heldOff = (held && type === 'touch') ? -24 : 0;
+    if (held) { held.vx = held.vy = 0; }
+  }
+}
+function simUp() {
+  if (held) capV(held);
+  held = null; pointer.down = false;
+}
+cvs.addEventListener('pointerdown', e => {
+  if (!playing || pointer.id !== null) return;
+  e.preventDefault(); initAudio();
+  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
+  pointer.id = e.pointerId;
+  simDown(e.clientX, e.clientY, e.pointerType);
+});
+cvs.addEventListener('pointermove', e => {
+  if (e.pointerId !== pointer.id) return;
+  pointer.x = e.clientX; pointer.y = e.clientY;
+});
+const onUp = e => { if (e.pointerId !== pointer.id) return; pointer.id = null; simUp(); };
+cvs.addEventListener('pointerup', onUp);
+cvs.addEventListener('pointercancel', onUp);
+
+// ---------- 音效與震動 ----------
+let AC = null, noiseG = null, lastPing = 0;
+function initAudio() {
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+      const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3800; bp.Q.value = 0.7;
+      noiseG = AC.createGain(); noiseG.gain.value = 0;
+      src.connect(hp); hp.connect(bp); bp.connect(noiseG); noiseG.connect(AC.destination);
+      src.start();
+    } catch (e) { AC = null; noiseG = null; }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function setSweepVol(v) {
+  if (!noiseG) return;
+  noiseG.gain.setTargetAtTime(settings.sound ? v * 0.22 : 0, AC.currentTime, 0.04);
+}
+function tone(f, dur, type, vol, delay = 0) {
+  if (!AC || !settings.sound) return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
+function ping(step) {
+  const now = performance.now();
+  if (now - lastPing < 45) return;
+  lastPing = now;
+  const f = 587.33 * Math.pow(2, SCALE[Math.min(step, SCALE.length - 1)] / 12);
+  tone(f, 0.22, 'sine', 0.09); tone(f * 2, 0.08, 'triangle', 0.025);
+}
+function buzz() { tone(150, 0.16, 'triangle', 0.14); tone(110, 0.18, 'sine', 0.1, 0.02); }
+function chime() { [0, 4, 7, 12].forEach((s, i) => tone(523.25 * Math.pow(2, s / 12), 0.5, 'sine', 0.1, i * 0.09)); }
+function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+// ---------- 畫面 ----------
+function fmt(ms) { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  hudEl.style.visibility = id ? 'hidden' : 'visible';
+}
+function updateHud() {
+  $('#left').textContent = `剩 ${total - captured} 粒`;
+  $('#err').textContent = errors ? `失誤 ${errors} 次` : '';
+}
+function updateSeg() {
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === settings.mode));
+}
+function cmpText() {
+  const line = (m, name) => {
+    const xs = log.filter(r => r.mode === m);
+    if (!xs.length) return `${name}：還沒玩過`;
+    const per = xs.reduce((s, r) => s + r.ms / r.n * 100, 0) / xs.length;
+    const er = xs.reduce((s, r) => s + r.errors, 0) / xs.length;
+    return `${name}：每 100 粒平均 ${fmt(per)}，失誤 ${er.toFixed(1)} 次（${xs.length} 盤）`;
+  };
+  return '<b>手感比較</b><br>' + line('drag', '拖') + '<br>' + line('sweep', '撥');
+}
+function renderHome() {
+  $('#rCount').value = settings.count; $('#vCount').textContent = `${settings.count} 粒`; $('#eCount').textContent = estText(settings.count);
+  $('#rBreak').value = settings.breakCount; $('#vBreak').textContent = `${settings.breakCount} 粒`; $('#eBreak').textContent = estText(settings.breakCount);
+  $('#tFocus').textContent = stats.focusMin;
+  $('#tPlates').textContent = stats.plates;
+  document.querySelectorAll('[data-set]').forEach(b => b.classList.toggle('on', String(settings[b.dataset.set]) === b.dataset.val));
+  $('#cmp').innerHTML = cmpText();
+}
+function goHome() {
+  playing = false; plate = null; grains = []; bowls = []; held = null; pointer.down = false; pointer.id = null;
+  setSweepVol(0);
+  renderHome(); show('home');
+}
+
+function finish(now) {
+  playing = false; held = null; pointer.down = false; pointer.id = null;
+  setSweepVol(0);
+  const ms = now - startT;
+  const mode = plate.modes.size > 1 ? 'mix' : settings.mode;
+  log.push({ t: Date.now(), mode, kind: plate.kind, colors: plate.colors, ms, errors, n: total });
+  if (log.length > 200) log.shift();
+  save('fenmi.log', log);
+  stats.plates++; save('fenmi.stats', stats);
+  totals.plates++; markActive();
+  chime(); vib([20, 60, 20]);
+  setTimeout(() => showResult(ms, mode), 700);
+}
+
+function showResult(ms, mode) {
+  $('#rTitle').textContent = phase === 'break' ? '休息結束，回去專注吧' : '這盤分完了';
+  $('#rTime').textContent = fmt(ms);
+  $('#rErr').textContent = errors;
+  $('#rPer').textContent = fmt(ms / total * 100);
+  $('#rNote').textContent = `${MODE_NAME[mode]} · ${total} 粒`;
+  const fm = settings.focusMin;
+  $('#rBtns').innerHTML = phase === 'break'
+    ? `<button class="big" data-act="focus">回去專注 ${fm} 分鐘</button><button class="big ghost" data-act="home">今天到這裡</button>`
+    : `<button class="big" data-act="focus">開始專注 ${fm} 分鐘</button><button class="big ghost" data-act="again">再分一盤</button><button class="big ghost" data-act="home">回首頁</button>`;
+  show('result');
+}
+
+// ---------- 專注計時 ----------
+const RING_C = 603.19;
+let focus = null;
+function startFocus() {
+  initAudio();
+  plate = null; grains = []; bowls = []; playing = false;
+  const min = settings.focusMin;
+  focus = { min, startAt: Date.now(), endAt: Date.now() + min * 60000, leaves: 0, timer: 0 };
+  $('#fLeaves').textContent = '中途離開 0 次';
+  show('focus');
+  focusTick();
+  focus.timer = setInterval(focusTick, 250);
+}
+function focusTick() {
+  if (!focus) return;
+  const left = Math.max(0, focus.endAt - Date.now());
+  $('#fTime').textContent = fmt(left);
+  $('#fRing').style.strokeDashoffset = RING_C * (1 - left / (focus.min * 60000));
+  if (left <= 0) endFocus(true);
+}
+function endFocus(done) {
+  clearInterval(focus.timer);
+  const mins = done ? focus.min : Math.floor((Date.now() - focus.startAt) / 60000);
+  stats.focusMin += mins; save('fenmi.stats', stats);
+  const leaves = focus.leaves;
+  totals.focusMin += mins; totals.leaves += leaves;
+  if (mins > 0) markActive(); else save('fenmi.total', totals);
+  focus = null;
+  if (done) {
+    chime(); setTimeout(chime, 600); vib([200, 100, 200]);
+    $('[data-act="rest"]').textContent = `開始休息（${settings.breakCount} 粒）`;
+    $('#dTitle').textContent = `專注完成 ${mins} 分鐘`;
+    $('#dNote').textContent = (leaves ? `中途離開 ${leaves} 次。` : '中途沒有離開。') + '休息一下：分一小盤米，分完就回去。';
+    show('done');
+  } else {
+    goHome();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!focus) return;
+  if (document.hidden) { focus.leaves++; $('#fLeaves').textContent = `中途離開 ${focus.leaves} 次`; }
+  else focusTick();
+});
+
+// ---------- 按鈕 ----------
+document.addEventListener('click', e => {
+  const set = e.target.closest('[data-set]');
+  if (set) {
+    const k = set.dataset.set; let v = set.dataset.val;
+    if (k === 'focusMin' || k === 'colors') v = Number(v);
+    if (k === 'sound' || k === 'sticky') v = v === 'true';
+    settings[k] = v; save('fenmi.settings', settings);
+    if (k === 'sound' && v) initAudio();
+    renderHome(); return;
+  }
+  const m = e.target.closest('#seg button');
+  if (m) {
+    settings.mode = m.dataset.m; save('fenmi.settings', settings);
+    if (plate) plate.modes.add(settings.mode);
+    held = null; updateSeg(); return;
+  }
+  const pay = e.target.closest('[data-pay]');
+  if (pay) {
+    const k = pay.dataset.pay;
+    payDraft[k] = k === 'amt' ? Number(pay.dataset.val) : pay.dataset.val;
+    renderPay(); return;
+  }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  initAudio();
+  switch (a.dataset.act) {
+    case 'start': phase = 'warmup'; newPlate(settings.count, settings.colors, 'warmup'); show(null); break;
+    case 'again': phase = 'warmup'; newPlate(settings.count, settings.colors, 'warmup'); show(null); break;
+    case 'focus': startFocus(); break;
+    case 'rest': phase = 'break'; newPlate(settings.breakCount, settings.colors, 'break'); show(null); break;
+    case 'unlock':
+      totals.unlockClicks++; save('fenmi.total', totals);
+      payDraft = { how: totals.payHow, amt: totals.payAmt }; renderPay(); show('unlock'); break;
+    case 'payDone':
+      totals.payHow = payDraft.how || ''; totals.payAmt = payDraft.how === 'none' ? 0 : (payDraft.amt || 0);
+      save('fenmi.total', totals); goHome(); break;
+    case 'report': $('#repText').value = buildReport(); $('#copyBtn').textContent = '複製'; show('report'); break;
+    case 'copyReport': copyReport(); break;
+    case 'quitFocus': if (confirm('確定要提前結束這次專注嗎？')) endFocus(false); break;
+    case 'home':
+      if (playing && started && !confirm('這盤還沒分完，確定回首頁？')) return;
+      goHome(); break;
+  }
+});
+
+// ---------- 粒數滑桿、預估時間 ----------
+for (const [id, key] of [['#rCount', 'count'], ['#rBreak', 'breakCount']]) {
+  $(id).addEventListener('input', e => { settings[key] = Number(e.target.value); renderHome(); });
+  $(id).addEventListener('change', () => save('fenmi.settings', settings));
+}
+function perGrainMs(mode) {
+  const xs = log.filter(r => r.mode === mode && r.n > 0);
+  return xs.length ? xs.reduce((s, r) => s + r.ms / r.n, 0) / xs.length : 0;
+}
+function estText(n) {
+  const p = perGrainMs(settings.mode);
+  return p ? `照你「${MODE_NAME[settings.mode]}」的速度，約 ${fmt(p * n)}` : '分完一盤後，這裡會顯示照你速度的預估時間';
+}
+
+// ---------- 付費意願 ----------
+let payDraft = { how: '', amt: 0 };
+function renderPay() {
+  document.querySelectorAll('[data-pay]').forEach(b => {
+    const k = b.dataset.pay;
+    b.classList.toggle('on', String(payDraft[k]) === b.dataset.val);
+  });
+  $('#payAmtRow').style.display = payDraft.how === 'none' ? 'none' : 'flex';
+}
+
+// ---------- 試玩報告 ----------
+function buildReport() {
+  const md = d => { const [, m, dd] = d.split('-'); return `${m}/${dd}`; };
+  const toDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd); };
+  const span = Math.round((toDate(today()) - toDate(totals.first)) / 86400000) + 1;
+  const line = (m, name) => {
+    const xs = log.filter(r => r.mode === m);
+    if (!xs.length) return `${name}：沒玩過`;
+    const per = xs.reduce((s, r) => s + r.ms / r.n * 100, 0) / xs.length;
+    const er = xs.reduce((s, r) => s + r.errors, 0) / xs.length;
+    return `${name}：${xs.length} 盤，每 100 粒平均 ${fmt(per)}，失誤平均 ${er.toFixed(1)} 次`;
+  };
+  const ua = navigator.userAgent;
+  const dev = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : '電腦';
+  const how = { none: '不會付錢', once: '一次買斷', month: '每月訂閱' }[totals.payHow];
+  const pay = !totals.unlockClicks ? '沒按過'
+    : `按過 ${totals.unlockClicks} 次，` + (!how ? '沒有回答' : totals.payHow === 'none' ? how : `${how}，最多 NT$${totals.payAmt || '?'}`);
+  return [
+    '【分米試玩報告】',
+    `第一次玩：${md(totals.first)}（到今天第 ${span} 天）`,
+    `有打開的日子：${totals.days.map(md).join('、')}（共 ${totals.days.length} 天）`,
+    `有分米或專注的日子：${totals.activeDays.map(md).join('、') || '無'}（共 ${totals.activeDays.length} 天）`,
+    `總共分了 ${totals.plates} 盤`,
+    line('drag', '拖'),
+    line('sweep', '撥'),
+    `專注總計 ${totals.focusMin} 分鐘，中途離開 ${totals.leaves} 次`,
+    `目前設定：${MODE_NAME[settings.mode]}、暖身 ${settings.count} 粒、${settings.colors} 色、休息 ${settings.breakCount} 粒、專注 ${settings.focusMin} 分`,
+    `解鎖全部米種：${pay}`,
+    `裝置：${dev}`,
+  ].join('\n');
+}
+function copyReport() {
+  const ta = $('#repText'), btn = $('#copyBtn');
+  const ok = () => { btn.textContent = '已複製 ✓'; };
+  const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = '請長按文字手動複製'; } };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(ok, fallback);
+  else fallback();
+}
+
+// ---------- 自我測試（網址加 ?selftest=1） ----------
+function selftest() {
+  TEST = true; settings.sound = false;
+  const out = [];
+  settings.mode = 'drag'; phase = 'warmup'; newPlate(150, 3, 'warmup'); show(null);
+  for (let i = 0; i < 40; i++) step();
+  const g0 = grains.find(x => x.state === 'free' && x.delay <= 0);
+  const wb = bowls.find(b => b.c !== g0.c);
+  simDown(g0.x, g0.y, 'mouse');
+  const h0 = held;
+  pointer.x = wb.x; pointer.y = wb.y; step(); simUp(); step();
+  const wrongOk = errors === 1 && !!h0 && h0.state === 'free';
+  let guard = 0;
+  while (playing && guard++ < 3000) {
+    const f = grains.find(x => x.state === 'free' && x.delay <= 0);
+    if (!f) { step(); continue; }
+    simDown(f.x, f.y, 'mouse');
+    if (!held) { simUp(); step(); continue; }
+    const b = bowls.find(bb => bb.c === held.c);
+    pointer.x = b.x; pointer.y = b.y; step(); simUp(); step();
+  }
+  const dragOk = captured === total && !playing;
+  out.push(`drag=${dragOk ? 'ok' : 'NG'}(${captured}/${total}) wrongDrop=${wrongOk ? 'ok' : 'NG'}`);
+
+  newPlate(60, 2, 'warmup');
+  for (let i = 0; i < 40; i++) step();
+  guard = 0;
+  while (playing && guard++ < 2000) {
+    const f = grains.find(x => x.state === 'free' && x.delay <= 0);
+    if (!f) { step(); continue; }
+    simDown(f.x, f.y, 'mouse');
+    if (!held) { simUp(); step(); continue; }
+    const b = bowls.find(bb => bb.c === held.c);
+    pointer.x = b.x; pointer.y = b.y; step(); simUp(); step();
+  }
+  const twoOk = captured === 60 && !playing && bowls.length === 2;
+  let rep = '';
+  try { rep = buildReport(); } catch (e) { rep = 'ERR ' + e.message; }
+  const repOk = rep.startsWith('【分米試玩報告】') && rep.includes('總共分了 2 盤');
+  out.push(`twoColor=${twoOk ? 'ok' : 'NG'} report=${repOk ? 'ok' : 'NG:' + rep.slice(0, 40)}`);
+
+  settings.mode = 'sweep'; newPlate(400, 4, 'warmup');
+  for (let i = 0; i < 40; i++) step();
+  for (let k = 0; k < 120; k++) {
+    const x = field.x + 20 + Math.random() * (field.w - 40);
+    const y0 = field.y + Math.random() * field.h * 0.6;
+    const b = bowls.reduce((p, c) => Math.abs(c.x - x) < Math.abs(p.x - x) ? c : p);
+    simDown(x, y0, 'touch');
+    for (let i = 1; i <= 40; i++) { pointer.x = x + (b.x - x) * i / 40; pointer.y = y0 + (b.y - y0) * i / 40; step(); }
+    simUp();
+    for (let i = 0; i < 6; i++) step();
+  }
+  for (let i = 0; i < 60; i++) step();
+  const finite = grains.every(g => isFinite(g.x) && isFinite(g.y));
+  const inside = grains.every(g => g.state !== 'free' || (g.x >= tray.x - 0.5 && g.x <= tray.x + tray.w + 0.5 && g.y >= tray.y - 0.5 && g.y <= tray.y + tray.h + 0.5));
+  out.push(`sweep finite=${finite} inside=${inside} captured=${captured} errors=${errors}`);
+  const pass = dragOk && wrongOk && twoOk && repOk && finite && inside && captured > 0;
+  document.title = (pass ? 'PASS ' : 'FAIL ') + out.join(' | ');
+}
+
+// ---------- 啟動 ----------
+resize();
+window.addEventListener('resize', resize);
+renderHome(); updateSeg(); show('home');
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+if (params.has('selftest')) selftest();
+else if (params.has('play')) {
+  phase = 'warmup';
+  const P = LEVELS[params.get('level')];
+  newPlate(Number(params.get('count')) || (P ? P.count : settings.count), Number(params.get('colors')) || (P ? P.colors : settings.colors), 'warmup');
+  show(null);
+  const settle = Number(params.get('settle') || 0);   // 截圖用：先把撒米動畫跑完
+  for (let i = 0; i < settle; i++) step();
+  draw(performance.now());
+}
+</script>
+</body>
+</html>
