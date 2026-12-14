@@ -53,6 +53,7 @@ h2{font-size:26px;margin:0 0 6px}
 .opt .k{width:36px;flex:none;color:var(--muted);font-size:14px}
 .opt .rng{flex:1;width:auto;min-width:0}
 .opt .seg{background:#26251f}
+@media (max-width:340px){.opt .seg button{padding:6px 9px}}
 .opt .est{padding-left:46px;margin-top:-6px}
 .snd{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;border:0;background:var(--card);color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:18px}
 </style>
@@ -84,7 +85,7 @@ h2{font-size:26px;margin:0 0 6px}
       <div class="opt"><span class="k">顏色</span>
         <div class="seg"><button data-set="colors" data-val="2">2 色</button><button data-set="colors" data-val="3">3 色</button><button data-set="colors" data-val="4">4 色</button></div></div>
       <div class="opt"><span class="k">專注</span>
-        <div class="rng"><input type="range" id="rFocus" min="1" max="60" step="1"><b id="vFocus">3 分</b></div></div>
+        <div class="seg"><button data-set="focusMin" data-val="3">3 分</button><button data-set="focusMin" data-val="5">5 分</button><button data-set="focusMin" data-val="10">10 分</button><button data-set="focusMin" data-val="25">25 分</button></div></div>
     </div>
     <button class="big" data-act="start">開始</button>
   </div>
@@ -167,6 +168,12 @@ const settings = load('fenmi.settings', { mode: 'drag', count: 50, colors: 3, br
 if (!settings.v) { settings.focusMin = 3; settings.v = 2; save('fenmi.settings', settings); }
 // 2026-12-14 預設粒數改 50：舊裝置存的粒數一次改掉
 if (settings.v < 3) { settings.count = 50; settings.v = 3; save('fenmi.settings', settings); }
+// 專注分鐘只有四個按鈕：舊裝置存的其他分鐘數改成最接近的一個
+const FOCUS_OPTS = [3, 5, 10, 25];
+if (!FOCUS_OPTS.includes(settings.focusMin)) {
+  settings.focusMin = FOCUS_OPTS.reduce((a, b) => Math.abs(b - settings.focusMin) < Math.abs(a - settings.focusMin) ? b : a);
+  save('fenmi.settings', settings);
+}
 let stats = load('fenmi.stats', { day: today(), focusMin: 0, plates: 0 });
 if (stats.day !== today()) stats = { day: today(), focusMin: 0, plates: 0 };
 const log = load('fenmi.log', []);
@@ -591,7 +598,6 @@ function updateSeg() {
 }
 function renderHome() {
   $('#rCount').value = settings.count; $('#vCount').textContent = `${settings.count} 粒`; $('#eCount').textContent = estText(settings.count);
-  $('#rFocus').value = settings.focusMin; $('#vFocus').textContent = `${settings.focusMin} 分`;
   $('#sndBtn').textContent = settings.sound ? '🔊' : '🔇';
   $('#tFocus').textContent = stats.focusMin;
   $('#tPlates').textContent = stats.plates;
@@ -745,7 +751,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- 粒數滑桿、預估時間 ----------
-for (const [id, key] of [['#rCount', 'count'], ['#rFocus', 'focusMin']]) {
+for (const [id, key] of [['#rCount', 'count']]) {
   $(id).addEventListener('input', e => { settings[key] = Number(e.target.value); renderHome(); });
   $(id).addEventListener('change', () => save('fenmi.settings', settings));
 }
